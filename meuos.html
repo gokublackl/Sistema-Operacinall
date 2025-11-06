@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASO - Sistema</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            background: #000;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            overflow: hidden;
+        }
+
+        /* ======= TELA DE CARREGAMENTO ======= */
+        #loadingScreen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        #loadingScreen .logo {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #800080, #ff0000);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            box-shadow: 0 0 20px #800080;
+        }
+
+        #loadingScreen .spinner {
+            margin-top: 30px;
+            width: 50px;
+            height: 50px;
+            border: 5px solid #800080;
+            border-top: 5px solid #ff0000;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* ======= TELA DE INSTALAÇÃO ======= */
+        #installScreen {
+            display: none;
+            padding: 20px
+        }
+
+        .config-container {
+            max-width: 420px;
+            margin: 40px auto;
+            background: #430194b5;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px #e63946;
+        }
+
+        .config-container h1 {
+            text-align: center;
+            margin-bottom: 16px
+        }
+
+        .config-container label {
+            display: block;
+            margin-top: 10px
+        }
+
+        .config-container input,
+        .config-container select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 8px;
+            background: #fff;
+            color: #000;
+        }
+
+        .config-container button {
+            margin-top: 18px;
+            width: 100%;
+            padding: 12px;
+            background: #e63946;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* ======= TELA DE BLOQUEIO ======= */
+        #lockScreen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #222 url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1600&auto=format&fit=crop') center/cover no-repeat;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 1200;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        #lockScreen h1 {
+            font-size: 72px;
+            text-shadow: 0 0 16px #000;
+            margin: 0
+        }
+
+        #lockScreen p {
+            margin-top: 10px;
+            font-size: 22px;
+            text-shadow: 0 0 8px #000
+        }
+
+        /* ======= TELA DE SENHA ======= */
+        #passwordScreen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000000aa;
+            backdrop-filter: blur(10px);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 1300;
+        }
+
+        #passwordScreen h2 {
+            margin-bottom: 10px
+        }
+
+        #passwordScreen input {
+            padding: 12px;
+            font-size: 18px;
+            width: 260px;
+            border-radius: 10px;
+            border: none;
+            text-align: center;
+            outline: none;
+        }
+
+        #passwordScreen button {
+            margin-top: 12px;
+            padding: 10px 18px;
+            font-size: 16px;
+            background: #e63946;
+            border: none;
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* ======= DESKTOP ======= */
+        #desktop {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e002e, #3e003e);
+        }
+
+        /* Barra superior */
+        .topbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 46px;
+            background: linear-gradient(90deg, #ff003c, #a300ff);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            box-shadow: 0 2px 10px #0008;
+            z-index: 5
+        }
+
+        .topbar .brand {
+            font-weight: bold;
+            letter-spacing: .5px
+        }
+
+        .topbar .clock {
+            font-variant-numeric: tabular-nums
+        }
+
+        /* Logo central + relógio acima */
+        .desktop-clock {
+            position: absolute;
+            top: 80px;
+            width: 100%;
+            text-align: center;
+            font-size: 40px;
+            font-weight: 700;
+            text-shadow: 0 0 12px #000;
+        }
+
+        .aso-logo-wrap {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .aso-logo {
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            border: 3px solid #000;
+            background: linear-gradient(90deg, #ff003c 50%, #a300ff 50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 56px;
+            font-weight: 800;
+            text-shadow: 0 0 12px #000;
+        }
+
+        /* Grade de ícones */
+        .icons {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 90px);
+            grid-auto-rows: 110px;
+            gap: 18px;
+            z-index: 2;
+        }
+
+        .icon {
+            width: 90px;
+            height: 110px;
+            border-radius: 14px;
+            background: #ffffff10;
+            border: 1px solid #ffffff20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(2px);
+            transition: transform .15s ease, box-shadow .2s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .icon:hover {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 8px 20px #0008
+        }
+
+        .icon .glyph {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #ffffff25;
+            border: 1px solid #ffffff30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+        }
+
+        .icon p {
+            margin: 8px 0 0 0;
+            font-size: 13px;
+            text-align: center
+        }
+
+        /* Janelas */
+        .window {
+            position: absolute;
+            min-width: 420px;
+            min-height: 260px;
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 12px;
+            box-shadow: 0 14px 40px #000a;
+            overflow: hidden;
+            animation: pop .15s ease-out;
+        }
+
+        @keyframes pop {
+            from {
+                transform: scale(.96);
+                opacity: .0
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        .win-title {
+            height: 40px;
+            background: linear-gradient(90deg, #6a00d6, #ff0048);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            color: #fff;
+            cursor: move;
+        }
+
+        .win-title .btns {
+            display: flex;
+            gap: 8px
+        }
+
+        .win-title .btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ffffffcc;
+            color: #111;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .win-body {
+            padding: 12px;
+            height: calc(100% - 40px);
+            background: #1a1a1a;
+            overflow: auto
+        }
+
+        /* Apps específicos */
+        .browser-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px
+        }
+
+        .browser-bar input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            outline: none
+        }
+
+        .browser-bar button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #e63946;
+            color: #fff;
+            cursor: pointer
+        }
+
+        .browser-iframe {
+            width: 100%;
+            height: 60vh;
+            border: none;
+            border-radius: 8px;
+            background: #000
+        }
+
+        .files-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .file-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .file-card .actions {
+            display: flex;
+            gap: 8px
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 8px;
+            background: #a300ff;
+            color: #fff;
+            cursor: pointer
+        }
+
+        .btn.alt {
+            background: #e63946
+        }
+
+        .downloads-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px
+        }
+
+        .downloads-row input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            outline: none
+        }
+
+        .hint {
+            opacity: .8;
+            font-size: 12px;
+            margin-top: 6px
+        }
+
+        /* esconder em mobile muito pequeno */
+        @media (max-width:560px) {
+            .icons {
+                grid-template-columns: repeat(3, 90px)
+            }
+
+            .window {
+                min-width: 92vw
+            }
+
+            .browser-iframe {
+                height: 55vh
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ======= CARREGANDO ======= -->
+    <div id="loadingScreen">
+        <div class="logo">ASO</div>
+        <div class="spinner"></div>
+    </div>
+
+    <!-- ======= INSTALAÇÃO ======= -->
+    <div id="installScreen">
+        <div class="config-container">
+            <h1>Configurações do ASO</h1>
+            <form id="configForm">
+                <label>Idioma:</label>
+                <select id="language" required>
+                    <option value="">Selecione</option>
+                    <option value="pt-BR">Português (BR)</option>
+                    <option value="en-US">Inglês (US)</option>
+                    <option value="es-ES">Espanhol</option>
+                </select>
+
+                <label>Nome do PC:</label>
+                <input type="text" id="pcName" required>
+
+                <label>Nome de Usuário:</label>
+                <input type="text" id="userName" required>
+
+                <label>Senha:</label>
+                <input type="password" id="password" required>
+
+                <label>Wi-Fi (opcional):</label>
+                <input type="text" id="wifi">
+
+                <label>Senha Wi-Fi (opcional):</label>
+                <input type="password" id="wifiPass">
+
+                <label>País/Estado:</label>
+                <input type="text" id="country" required>
+
+                <button type="submit">Salvar e Instalar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======= BLOQUEIO ======= -->
+    <div id="lockScreen" title="Clique para desbloquear">
+        <h1 id="clock">00:00</h1>
+        <p>Clique para desbloquear</p>
+    </div>
+
+    <!-- ======= SENHA ======= -->
+    <div id="passwordScreen">
+        <h2>Bem-vindo</h2>
+        <input type="password" id="loginPassword" placeholder="Digite sua senha" />
+        <button id="btnLogin">Entrar</button>
+    </div>
+
+    <!-- ======= DESKTOP ======= -->
+    <div id="desktop">
+        <div class="topbar">
+            <div class="brand">ASO</div>
+            <div class="clock" id="topClock">00:00</div>
+        </div>
+
+        <!-- Relógio central acima do logo -->
+        <div id="desktopClock" class="desktop-clock">00:00</div>
+
+        <!-- Logo central -->
+        <div class="aso-logo-wrap">
+            <div class="aso-logo">ASO</div>
+        </div>
+
+        <!-- Ícones -->
+        <div class="icons">
+            <div class="icon" data-app="browser">
+                <div class="glyph">🌐</div>
+                <p>Navegador</p>
+            </div>
+            <div class="icon" data-app="files">
+                <div class="glyph">📁</div>
+                <p>Arquivos</p>
+            </div>
+            <div class="icon" data-app="downloads">
+                <div class="glyph">⬇️</div>
+                <p>Downloads</p>
+            </div>
+            <div class="icon" data-app="settings">
+                <div class="glyph">⚙️</div>
+                <p>Configurações</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ========== UTIL ========= */
+        const $ = (q) => document.querySelector(q);
+        const $$ = (q) => document.querySelectorAll(q);
+        function pad2(n) { return String(n).padStart(2, '0'); }
+        function nowHM() { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+        function bringToFront(el) {
+            // maior zIndex + 1
+            const max = Math.max(0, ...[...$$('.window')].map(w => +getComputedStyle(w).zIndex || 0));
+            el.style.zIndex = max + 1;
+        }
+
+        /* ========== RELÓGIOS ========= */
+        function tickClocks() {
+            $("#clock").textContent = nowHM();
+            $("#topClock").textContent = nowHM();
+            $("#desktopClock").textContent = nowHM();
+        }
+        setInterval(tickClocks, 1000); tickClocks();
+
+        /* ========== FLUXO INICIAL ========= */
+        window.onload = () => {
+            const installed = localStorage.getItem('installed');
+            if (!installed) {
+                // Primeiro uso
+                $("#installScreen").style.display = "block";
+            } else {
+                $("#lockScreen").style.display = "flex";
+            }
+        };
+
+        /* ========== INSTALAÇÃO ========= */
+        $("#configForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            localStorage.setItem("language", $("#language").value);
+            localStorage.setItem("pcName", $("#pcName").value);
+            localStorage.setItem("userName", $("#userName").value);
+            localStorage.setItem("password", $("#password").value);
+            localStorage.setItem("wifi", $("#wifi").value);
+            localStorage.setItem("wifiPass", $("#wifiPass").value);
+            localStorage.setItem("country", $("#country").value);
+            localStorage.setItem("installed", "yes");
+
+            $("#installScreen").style.display = "none";
+            $("#loadingScreen").style.display = "flex";
+            setTimeout(() => {
+                $("#loadingScreen").style.display = "none";
+                $("#lockScreen").style.display = "flex";
+            }, 2000);
+        });
+
+        /* ========== BLOQUEIO → SENHA ========= */
+        $("#lockScreen").addEventListener("click", () => {
+            $("#lockScreen").style.display = "none";
+            $("#passwordScreen").style.display = "flex";
+            $("#loginPassword").focus();
+        });
+        $("#btnLogin").addEventListener("click", doLogin);
+        $("#loginPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+
+        function doLogin() {
+            const typed = $("#loginPassword").value;
+            if (typed === localStorage.getItem("password")) {
+                // Limpa telas atrás e mostra loading
+                $("#installScreen").style.display = "none";
+                $("#passwordScreen").style.display = "none";
+                $("#loadingScreen").style.display = "flex";
+                setTimeout(() => {
+                    $("#loadingScreen").style.display = "none";
+                    $("#desktop").style.display = "block";
+                }, 1200);
+            } else {
+                alert("Senha incorreta!");
+            }
+        }
+
+        /* ========== SISTEMA DE JANELAS ========= */
+        let winId = 0;
+        function makeWindow(title, x = 160, y = 120, contentEl) {
+            const w = document.createElement('div');
+            w.className = "window";
+            w.style.left = x + "px"; w.style.top = y + "px";
+            w.style.zIndex = 100 + (++winId);
+
+            const bar = document.createElement('div');
+            bar.className = "win-title";
+            const tl = document.createElement('div'); tl.textContent = title;
+            const btns = document.createElement('div'); btns.className = "btns";
+            const btnClose = document.createElement('div'); btnClose.className = "btn"; btnClose.title = "Fechar"; btnClose.textContent = "×";
+            btns.appendChild(btnClose);
+            bar.appendChild(tl); bar.appendChild(btns);
+
+            const body = document.createElement('div');
+            body.className = "win-body";
+            body.appendChild(contentEl);
+
+            w.appendChild(bar); w.appendChild(body);
+            $("#desktop").appendChild(w);
+
+            // Arrastar
+            let drag = false, sx = 0, sy = 0, ox = 0, oy = 0;
+            bar.addEventListener('mousedown', (e) => {
+                drag = true; bringToFront(w);
+                sx = e.clientX; sy = e.clientY; const r = w.getBoundingClientRect(); ox = r.left; oy = r.top;
+                e.preventDefault();
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!drag) return;
+                w.style.left = (ox + (e.clientX - sx)) + "px";
+                w.style.top = (oy + (e.clientY - sy)) + "px";
+            });
+            window.addEventListener('mouseup', () => drag = false);
+            w.addEventListener('mousedown', () => bringToFront(w));
+
+            btnClose.addEventListener('click', () => w.remove());
+            return { win: w, body };
+        }
+
+        /* ========== APPS ========= */
+
+        /* Navegador */
+        function openBrowser() {
+            const c = document.createElement('div');
+            const bar = document.createElement('div'); bar.className = "browser-bar";
+            const url = document.createElement('input'); url.placeholder = "Digite uma URL (ex: https://example.com)";
+            const go = document.createElement('button'); go.textContent = "Ir";
+            bar.appendChild(url); bar.appendChild(go);
+
+            const hint = document.createElement('div'); hint.className = "hint";
+            hint.textContent = "Atenção: muitos sites bloqueiam exibição em iframe. Use sites simples como example.com para testar.";
+
+            const frame = document.createElement('iframe'); frame.className = "browser-iframe"; frame.src = "https://example.com";
+
+            c.appendChild(bar); c.appendChild(hint); c.appendChild(frame);
+
+            const { win } = makeWindow("Navegador", 240, 140, c);
+
+            function navigate() {
+                let u = url.value.trim();
+                if (!u) return;
+                if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+                frame.src = u;
+            }
+            go.addEventListener('click', navigate);
+            url.addEventListener('keydown', (e) => { if (e.key === "Enter") navigate(); });
+
+            bringToFront(win);
+        }
+
+        /* Converte Blob → base64 (para salvar no localStorage) */
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(String(r.result));
+                r.onerror = reject;
+                r.readAsDataURL(blob);
+            });
+        }
+
+        /* Carrega lista de arquivos */
+        function getFiles() {
+            try {
+                return JSON.parse(localStorage.getItem("aso_files") || "[]");
+            } catch { return []; }
+        }
+        function setFiles(list) {
+            localStorage.setItem("aso_files", JSON.stringify(list));
+        }
+
+        /* Downloads */
+        function openDownloads() {
+            const wrap = document.createElement('div');
+
+            const p = document.createElement('p');
+            p.textContent = "Baixar arquivo por URL (até ~5 MB, depende do navegador):";
+            wrap.appendChild(p);
+
+            const row = document.createElement('div'); row.className = "downloads-row";
+            const inp = document.createElement('input'); inp.placeholder = "https://exemplo.com/arquivo.png";
+            const btn = document.createElement('button'); btn.className = "btn"; btn.textContent = "Baixar & Salvar";
+            row.appendChild(inp); row.appendChild(btn);
+            wrap.appendChild(row);
+
+            const msg = document.createElement('div'); msg.className = "hint";
+            msg.textContent = "Dica: teste com imagens pequenas. O arquivo será salvo e aparecerá no app 'Arquivos'.";
+            wrap.appendChild(msg);
+
+            const { body } = makeWindow("Downloads", 360, 180, wrap);
+
+            async function doDownload() {
+                const url = inp.value.trim();
+                if (!url) { alert("Informe uma URL válida."); return; }
+                btn.disabled = true; btn.textContent = "Baixando...";
+                try {
+                    const res = await fetch(url, { mode: 'cors' });
+                    if (!res.ok) throw new Error("HTTP " + res.status);
+                    const blob = await res.blob();
+
+                    if (blob.size > 5 * 1024 * 1024) { alert("Arquivo muito grande (>5MB) para salvar aqui."); btn.disabled = false; btn.textContent = "Baixar & Salvar"; return; }
+
+                    const b64 = await blobToBase64(blob);
+                    const nameGuess = url.split('/').pop().split('?')[0] || ('arquivo_' + Date.now());
+                    const files = getFiles();
+                    files.push({ id: Date.now(), name: nameGuess, type: blob.type || "application/octet-stream", data: b64, size: blob.size });
+                    setFiles(files);
+                    alert("Salvo em Arquivos!");
+                } catch (err) {
+                    console.error(err);
+                    alert("Falha ao baixar: " + err.message);
+                } finally {
+                    btn.disabled = false; btn.textContent = "Baixar & Salvar";
+                }
+            }
+            btn.addEventListener('click', doDownload);
+            inp.addEventListener('keydown', (e) => { if (e.key === "Enter") doDownload(); });
+        }
+
+        /* Arquivos */
+        function openFiles() {
+            const wrap = document.createElement('div');
+            const list = document.createElement('div'); list.className = "files-list";
+            wrap.appendChild(list);
+
+            function render() {
+                list.innerHTML = "";
+                const files = getFiles();
+                if (files.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.textContent = "Sem arquivos salvos ainda.";
+                    list.appendChild(empty); return;
+                }
+                files.forEach(f => {
+                    const card = document.createElement('div'); card.className = "file-card";
+                    const info = document.createElement('div');
+                    info.innerHTML = `<strong>${f.name}</strong><br><span style="opacity:.7">${(f.size / 1024).toFixed(1)} KB</span>`;
+                    const act = document.createElement('div'); act.className = "actions";
+
+                    const bOpen = document.createElement('button'); bOpen.className = "btn"; bOpen.textContent = "Abrir/Download";
+                    bOpen.addEventListener('click', () => {
+                        const a = document.createElement('a');
+                        a.href = f.data; a.download = f.name;
+                        // abre em nova aba também (útil p/ imagens/pdf)
+                        a.target = "_blank"; a.click();
+                    });
+
+                    const bDel = document.createElement('button'); bDel.className = "btn alt"; bDel.textContent = "Excluir";
+                    bDel.addEventListener('click', () => {
+                        if (!confirm(`Excluir "${f.name}"?`)) return;
+                        const all = getFiles().filter(x => x.id !== f.id);
+                        setFiles(all); render();
+                    });
+
+                    act.appendChild(bOpen); act.appendChild(bDel);
+                    card.appendChild(info); card.appendChild(act);
+                    list.appendChild(card);
+                });
+            }
+            render();
+
+            makeWindow("Arquivos", 180, 220, wrap);
+        }
+
+        /* Configurações */
+        function openSettings() {
+            const wrap = document.createElement('div');
+            const fields = [
+                ["Idioma", "language"], ["Nome do PC", "pcName"], ["Usuário", "userName"],
+                ["Wi-Fi", "wifi"], ["Senha Wi-Fi", "wifiPass"], ["País/Estado", "country"]
+            ];
+            const form = document.createElement('div');
+            fields.forEach(([label, key]) => {
+                const row = document.createElement('div'); row.style.marginBottom = "10px";
+                const lab = document.createElement('label'); lab.textContent = label + ":";
+                const inp = document.createElement('input'); inp.style.width = "100%"; inp.style.padding = "8px"; inp.value = localStorage.getItem(key) || "";
+                inp.dataset.key = key;
+                row.appendChild(lab); row.appendChild(inp); form.appendChild(row);
+            });
+            const btn = document.createElement('button'); btn.className = "btn"; btn.textContent = "Salvar alterações";
+            btn.addEventListener('click', () => {
+                [...form.querySelectorAll('input')].forEach(i => localStorage.setItem(i.dataset.key, i.value));
+                alert("Configurações atualizadas!");
+            });
+            wrap.appendChild(form); wrap.appendChild(btn);
+
+            makeWindow("Configurações", 520, 180, wrap);
+        }
+
+        /* Clique nos ícones do desktop */
+        $$(".icon").forEach(ic => {
+            ic.addEventListener('dblclick', () => {
+                const app = ic.dataset.app;
+                if (app === "browser") openBrowser();
+                if (app === "files") openFiles();
+                if (app === "settings") openSettings();
+                if (app === "downloads") openDownloads();
+            });
+            // toque simples em mobile abre também
+            ic.addEventListener('click', () => {
+                if (matchMedia("(pointer: coarse)").matches) {
+                    ic.dispatchEvent(new Event('dblclick'));
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
